@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D Mini Magazin va Ombor Nazorati (Real-time & QR-Pay)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 3D Canvas konteyneri -->
+  <div id="canvas-container"></div>
+
+  <!-- 3D Hover Tooltip -->
+  <div id="tooltip3d" class="tooltip-3d">
+    <div class="tooltip-title" id="tooltipName">Mahsulot</div>
+    <div class="tooltip-price" id="tooltipPrice">0 so'm</div>
+    <div class="tooltip-action"><i class="fa-solid fa-hand-pointer"></i> Sotish uchun bosing</div>
+  </div>
+
+  <!-- Yuqori Asosiy Boshqaruv Paneli (Header) -->
+  <header class="top-nav">
+    <div class="brand">
+      <div class="brand-icon">
+        <i class="fa-solid fa-boxes-stacked"></i>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title-row">
+          <h1>3D Mini Magazin</h1>
+          <span class="server-status-pill" id="serverStatusBadge" title="Serverga ulanish holati">
+            <span class="status-dot"></span> <span id="serverIpDisplay">Bog'lanmoqda...</span>
+          </span>
+        </div>
+        <span>Real-time Ombor Nazorati & Mobil QR-Pay</span>
+      </div>
+    </div>
+
+    <!-- Statistika vidjetlari -->
+    <div class="quick-stats">
+      <div class="stat-card">
+        <div class="stat-icon income">
+          <i class="fa-solid fa-wallet"></i>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">Jami Tushum</span>
+          <span class="stat-val" id="totalRevenue">0 so'm</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon sales">
+          <i class="fa-solid fa-cart-shopping"></i>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">Sotilgan Tovar</span>
+          <span class="stat-val" id="totalSalesCount">0 dona</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon stock">
+          <i class="fa-solid fa-cubes"></i>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">Jami Qoldiq</span>
+          <span class="stat-val" id="totalStockCount">0 dona</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tezkor boshqaruv tugmalari -->
+    <div class="header-actions">
+      <!-- QR Skaner Tugmasi -->
+      <button class="btn-scanner" id="btnOpenScanner" title="QR-kodni veb-kamera orqali skaner qilish">
+        <i class="fa-solid fa-qrcode"></i> <span>📷 QR Skaner</span>
+      </button>
+
+      <div class="cam-presets">
+        <button class="icon-btn active" id="camFront" title="Oldindan ko'rish">
+          <i class="fa-solid fa-cube"></i> Old
+        </button>
+        <button class="icon-btn" id="camAngle" title="3D Burchak">
+          <i class="fa-solid fa-arrows-spin"></i> 3D
+        </button>
+        <button class="icon-btn" id="camTop" title="Tepadan ko'rish">
+          <i class="fa-solid fa-eye"></i> Tepadan
+        </button>
+      </div>
+
+      <button class="btn-secondary" id="btnSoundToggle" title="Ovozni yoqish/o'chirish">
+        <i class="fa-solid fa-volume-high" id="soundIcon"></i>
+      </button>
+
+      <button class="btn-danger" id="btnResetAll" title="Boshlang'ich holatga qaytarish">
+        <i class="fa-solid fa-rotate-left"></i> Tiklash
+      </button>
+    </div>
+  </header>
+
+  <!-- Yon Boshqaruv Paneli (Sidebar HUD) -->
+  <aside class="sidebar-hud">
+    <div class="sidebar-header">
+      <div class="tab-switcher">
+        <button class="tab-btn active" data-tab="tabProducts" id="tabBtnProducts">
+          <i class="fa-solid fa-store"></i> Mahsulotlar
+        </button>
+        <button class="tab-btn" data-tab="tabHistory" id="tabBtnHistory">
+          <i class="fa-solid fa-receipt"></i> Cheklar tarixi (<span id="historyBadge">0</span>)
+        </button>
+      </div>
+      <button class="btn-toggle-sidebar" id="toggleSidebar" title="Panelni yashirish/ko'rsatish">
+        <i class="fa-solid fa-chevron-left"></i>
+      </button>
+    </div>
+
+    <!-- Mahsulotlar ro'yxati TAB -->
+    <div class="tab-content active" id="tabProducts">
+      <div class="section-notice">
+        <i class="fa-solid fa-mobile-screen-button"></i>
+        <span>Har bir mahsulotda <b>"QR-kod"</b> tugmasi bor. Telefon orqali skaner qilib darhol sotib olishingiz mumkin!</span>
+      </div>
+
+      <div class="products-grid" id="productsContainer">
+        <!-- Mahsulotlar JavaScript orqali dinamik yuklanadi -->
+      </div>
+    </div>
+
+    <!-- Sotuvlar Tarixi TAB -->
+    <div class="tab-content" id="tabHistory">
+      <div class="history-controls">
+        <span>Barcha sotuv operatsiyalari (Desktop & Mobil)</span>
+        <button class="btn-text-danger" id="btnClearHistory">
+          <i class="fa-solid fa-trash-can"></i> Tozalash
+        </button>
+      </div>
+      <div class="receipts-list" id="receiptsList">
+        <!-- Cheklar bu yerga qo'shiladi -->
+      </div>
+    </div>
+  </aside>
+
+  <!-- 3D Sahna boshqaruv maslahati -->
+  <div class="floating-guide">
+    <span><i class="fa-solid fa-computer-mouse"></i> Chap tugma: Aylantirish | O'ng tugma: Siljitish | G'ildirak: Zoom | Obyektni bosish: Sotish</span>
+  </div>
+
+  <!-- Toast Xabarnomalar qutisi -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- MODAL 1: QR-Kod Ko'rish va Chop Etish Modali -->
+  <div class="modal-backdrop" id="qrModal">
+    <div class="modal-box modal-qr">
+      <button class="modal-close-btn" id="closeQrModal">&times;</button>
+      
+      <div class="qr-print-card" id="qrPrintArea">
+        <div class="qr-header-badge">
+          <i class="fa-solid fa-store"></i> 3D Mini Magazin
+        </div>
+        <h3 id="qrModalTitle">Mahsulot Nomi</h3>
+        <div class="qr-price-badge" id="qrModalPrice">0 so'm</div>
+
+        <!-- QR-kod konteyneri -->
+        <div class="qr-code-wrapper">
+          <div id="qrcode"></div>
+        </div>
+
+        <div class="qr-instructions">
+          <i class="fa-solid fa-camera"></i>
+          <span>Telefoningiz kamerasi bilan skaner qiling va to'lov qiling</span>
+        </div>
+        <div class="qr-url-text" id="qrModalUrl">http://...</div>
+      </div>
+
+      <div class="modal-actions" style="margin-top: 18px;">
+        <button class="btn-secondary" id="btnPrintQr">
+          <i class="fa-solid fa-print"></i> Chop etish (Print)
+        </button>
+        <button class="btn-primary" id="btnOpenCheckoutDirect">
+          <i class="fa-solid fa-arrow-up-right-from-square"></i> Havolani ochish
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Sayt Ichidagi Kamera QR Skaner Modali -->
+  <div class="modal-backdrop" id="scannerModal">
+    <div class="modal-box modal-scanner">
+      <button class="modal-close-btn" id="closeScannerModal">&times;</button>
+      <div class="scanner-header">
+        <div class="modal-icon scanner">
+          <i class="fa-solid fa-qrcode"></i>
+        </div>
+        <h3>QR-kod Kamera Skaneri</h3>
+        <p>Qog'ozdagi yoki boshqa ekrandagi mahsulot QR-kodini kameraga qarating</p>
+      </div>
+
+      <!-- Kamera video konteyneri -->
+      <div id="qrReader" class="scanner-viewport"></div>
+
+      <div class="scanner-footer">
+        <span id="scannerStatusText"><i class="fa-solid fa-video"></i> Kamera ishga tushirilmoqda...</span>
+        <button class="btn-secondary" id="btnStopScanner">Kamerani to'xtatish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Tasdiqlash Modali (Reset uchun) -->
+  <div class="modal-backdrop" id="resetModal">
+    <div class="modal-box">
+      <div class="modal-icon warning">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <h3>Omborni qayta tiklamoqchimisiz?</h3>
+      <p>Barcha mahsulotlar qoldig'i, to'plangan tushum va sotuvlar tarixi dastlabki holatga qaytariladi. Bu amalni ortga qaytarib bo'lmaydi.</p>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="modalCancel">Bekor qilish</button>
+        <button class="btn-danger" id="modalConfirm">Ha, qayta tiklash</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tashqi kutubxonalar: Three.js, OrbitControls, Confetti, QRCode, HTML5-QRCode -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <!-- Ilova logikasi -->
+  <script src="app.js"></script>
+</body>
+</html>
